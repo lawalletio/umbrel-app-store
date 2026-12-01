@@ -6,7 +6,7 @@ name: Smoke LaWallet NWC package
 on:
   pull_request:
     paths:
-      - "lawallet-nwc/**"
+      - "lawallet-nwc-edge/**"
       - "scripts/smoke-umbrel-package.sh"
       - ".github/workflows/smoke-lawallet-nwc.yml"
   workflow_dispatch:
@@ -30,5 +30,10 @@ jobs:
           BASE_REF: ${{ github.base_ref || 'master' }}
         run: |
           set -euo pipefail
-          git show "origin/${BASE_REF}:lawallet-nwc/docker-compose.yml" > "${RUNNER_TEMP}/previous-docker-compose.yml"
-          bash scripts/smoke-umbrel-package.sh "${RUNNER_TEMP}/previous-docker-compose.yml"
+          previous="${RUNNER_TEMP}/previous-docker-compose.yml"
+          if git show "origin/${BASE_REF}:lawallet-nwc-edge/docker-compose.yml" > "${previous}" 2>/dev/null; then
+            bash scripts/smoke-umbrel-package.sh "${previous}"
+          else
+            echo "No package on ${BASE_REF} yet; smoke testing a fresh install."
+            bash scripts/smoke-umbrel-package.sh
+          fi

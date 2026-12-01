@@ -3,7 +3,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-package_compose="${repo_root}/lawallet-nwc/docker-compose.yml"
+package_compose="${repo_root}/lawallet-nwc-edge/docker-compose.yml"
 regtest_compose="${repo_root}/test/docker-compose.regtest.yml"
 
 require_exact_count() {

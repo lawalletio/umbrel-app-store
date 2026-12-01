@@ -2,9 +2,16 @@
 
 This repository packages community apps for Umbrel.
 
-## LaWallet NWC
+## LaWallet NWC Edge
 
-- App id: `lawallet-nwc`
+The stable **LaWallet NWC** app lives in the official Umbrel App Store
+(`lawallet-nwc`). This store ships **LaWallet NWC Edge** instead: the same app,
+updated here minutes after each release instead of waiting for the official
+store's review. It has its own app id, port and data, so it never conflicts with
+the official app and both can run side by side.
+
+- App id: `lawallet-nwc-edge`
+- Umbrel port: `2289`
 - App entrypoint: `/admin/`
 - Published image: `masize/lawallet-nwc:2.11.0`
 - Internal port: `2288`
@@ -62,14 +69,14 @@ The script leaves the stack running when successful.
 
 ## Package Smoke Test (runs before every release is published)
 
-`scripts/smoke-umbrel-package.sh` boots the real `lawallet-nwc/docker-compose.yml`
+`scripts/smoke-umbrel-package.sh` boots the real `lawallet-nwc-edge/docker-compose.yml`
 the way umbrelOS runs it: on a shared `umbrel_main_network`, with umbreld's
-`lawallet-nwc_<service>_1` container names, and next to a decoy `postgres` from
+`lawallet-nwc-edge_<service>_1` container names, and next to a decoy `postgres` from
 "another app" (as BTCPay Server has). Pass the previous compose to test the
 upgrade path on existing data:
 
 ```bash
-git show origin/master:lawallet-nwc/docker-compose.yml > /tmp/previous.yml
+git show origin/master:lawallet-nwc-edge/docker-compose.yml > /tmp/previous.yml
 ./scripts/smoke-umbrel-package.sh /tmp/previous.yml
 ```
 
@@ -101,11 +108,29 @@ rm -rf .umbrel-local/lawallet-nwc
 ## Using The Community App Store
 
 Add this repository URL as a community app store in the umbrelOS UI, then install
-`LaWallet NWC` or `LNCurl`. LaWallet NWC has no app dependencies; LNCurl asks
-Umbrel to install Alby Hub first.
+`LaWallet NWC Edge` or `LNCurl`. LaWallet NWC Edge has no app dependencies; LNCurl
+asks Umbrel to install Alby Hub first.
+
+### Moving from the old `lawallet-nwc` community app
+
+Until 2.11.0 this store shipped the app as `lawallet-nwc`, the same id the
+official Umbrel App Store now uses. Having both stores added made umbrelOS
+refuse to install or update it ("This app ID conflicts with another app store").
+An installation of the old community app keeps its data and is now updated by
+the official store. Installing LaWallet NWC Edge creates a separate, empty
+instance.
 
 ## Release Automation
 
 LaWallet NWC releases can update this Umbrel package automatically through the
 multi-repository GitHub Actions flow documented in
 [docs/lawallet-nwc-release-automation.md](docs/lawallet-nwc-release-automation.md).
+
+Each release dispatch also runs `update-official-umbrel-app.yml`, which opens the
+version-bump PR for the official store's `lawallet-nwc` app on
+`getumbrel/umbrel-apps` (from the fork in `OFFICIAL_UMBREL_APPS_FORK`, default
+`agustinkassis/umbrel-apps`). It pins both images by digest, updates the release
+notes and copies the `web`/`listener` environment from `lawallet-nwc-edge`, so a
+new required variable reaches both stores. Umbrel merges it. It needs the
+`OFFICIAL_UMBREL_APPS_TOKEN` secret: a token that can push to the fork and open
+pull requests on `getumbrel/umbrel-apps`.

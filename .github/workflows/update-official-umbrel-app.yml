@@ -1,0 +1,240 @@
+name: Update Official Umbrel App
+
+# Opens the version-bump PR on getumbrel/umbrel-apps for each LaWallet NWC
+# release. Umbrel reviews and merges it; we cannot.
+#
+# Two app ids, on purpose:
+#   - this store ships `lawallet-nwc-edge` (updated by update-lawallet-nwc.yml);
+#   - the official store ships `lawallet-nwc`, written here.
+# The same id in both stores makes umbrelOS refuse to install or update
+# ("This app ID conflicts with another app store").
+#
+# The web and listener `environment:` blocks are copied from our edge package
+# (container names rewritten), so a new required variable reaches the official
+# package instead of only our store. Everything else in the official files
+# (pinned postgres, Umbrel's own tweaks) is left as Umbrel has it.
+
+on:
+  repository_dispatch:
+    types: [lawallet-nwc-release]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "LaWallet NWC version to submit, with or without a leading v"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: official-umbrel-lawallet-nwc-${{ github.event.client_payload.version || inputs.version || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  update-official:
+    name: Open official Umbrel PR
+    runs-on: ubuntu-latest
+    env:
+      OFFICIAL_REPOSITORY: getumbrel/umbrel-apps
+      FORK_REPOSITORY: ${{ vars.OFFICIAL_UMBREL_APPS_FORK || 'agustinkassis/umbrel-apps' }}
+      OFFICIAL_APP_ID: lawallet-nwc
+      EDGE_APP_ID: lawallet-nwc-edge
+    steps:
+      - name: Checkout community app store
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+
+      - name: Resolve version
+        id: package
+        env:
+          DISPATCH_VERSION: ${{ github.event.client_payload.version }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          VERSION="${DISPATCH_VERSION:-${INPUT_VERSION:-}}"
+          VERSION="${VERSION#v}"
+          if ! printf "%s" "${VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
+            echo "::error::Invalid LaWallet NWC version '${VERSION}'."
+            exit 1
+          fi
+          {
+            echo "version=${VERSION}"
+            echo "branch=lawallet-nwc-${VERSION}"
+          } >> "${GITHUB_OUTPUT}"
+
+      # Umbrel requires images pinned by the multi-arch index digest.
+      - name: Resolve image digests
+        id: image
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          set -euo pipefail
+          pin() {
+            local ref="$1" inspect digest
+            inspect="$(docker buildx imagetools inspect "${ref}")"
+            for platform in linux/amd64 linux/arm64; do
+              printf "%s\n" "${inspect}" | grep -Eq "Platform:[[:space:]]+${platform}" ||
+                { echo "::error::${ref} does not advertise ${platform}." >&2; exit 1; }
+            done
+            digest="$(printf "%s\n" "${inspect}" | awk '/^Digest:/ {print $2; exit}')"
+            printf "%s" "${digest}" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
+              { echo "::error::No index digest for ${ref}." >&2; exit 1; }
+            printf "%s@%s" "${ref}" "${digest}"
+          }
+          {
+            echo "web=$(pin "masize/lawallet-nwc:${VERSION}")"
+            echo "listener=$(pin "masize/lawallet-nwc-listener:${VERSION}")"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout official Umbrel app store
+        env:
+          GH_TOKEN: ${{ secrets.OFFICIAL_UMBREL_APPS_TOKEN }}
+          BRANCH: ${{ steps.package.outputs.branch }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::error::Missing OFFICIAL_UMBREL_APPS_TOKEN. Configure a token that can push to ${FORK_REPOSITORY} and open PRs against ${OFFICIAL_REPOSITORY}."
+            exit 1
+          fi
+          gh repo clone "${OFFICIAL_REPOSITORY}" official -- --depth 1
+          cd official
+          git checkout -B "${BRANCH}"
+          git remote add fork "https://x-access-token:${GH_TOKEN}@github.com/${FORK_REPOSITORY}.git"
+
+      - name: Prepare official package
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+          WEB_IMAGE: ${{ steps.image.outputs.web }}
+          LISTENER_IMAGE: ${{ steps.image.outputs.listener }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RELEASE_BODY="$(gh release view "v${VERSION}" --repo lawalletio/lawallet-nwc --json body --jq '.body' 2>/dev/null || true)"
+          export RELEASE_BODY
+
+          python3 <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          official_id = os.environ["OFFICIAL_APP_ID"]
+          edge_id = os.environ["EDGE_APP_ID"]
+          official_dir = Path("official") / official_id
+          manifest = official_dir / "umbrel-app.yml"
+          compose = official_dir / "docker-compose.yml"
+          edge_compose = Path(edge_id) / "docker-compose.yml"
+
+          def sub_once(text, pattern, repl, flags=re.MULTILINE):
+              updated, count = re.subn(pattern, repl, text, count=1, flags=flags)
+              if count != 1:
+                  raise SystemExit(f"Expected exactly one match for {pattern!r}, found {count}")
+              return updated
+
+          def env_block(text, service):
+              # Lines of `    environment:` under `  <service>:`, up to the
+              # service's next 4-space key.
+              lines = text.splitlines(keepends=True)
+              start = next(i for i, l in enumerate(lines) if l.rstrip() == f"  {service}:")
+              env = next(i for i in range(start + 1, len(lines)) if lines[i].rstrip() == "    environment:")
+              end = env + 1
+              while end < len(lines) and (not lines[end].strip() or lines[end].startswith("      ")):
+                  end += 1
+              return lines, env, end
+
+          # Release notes (Umbrel shows them on "update available").
+          release_url = f"https://github.com/lawalletio/lawallet-nwc/releases/tag/v{version}"
+          body = re.sub(r"<!--.*?-->", "", os.environ.get("RELEASE_BODY", ""), flags=re.DOTALL)
+          kept = [l.rstrip() for l in body.splitlines()
+                  if not re.match(r"^\s*(#\s*v?\d|##\s+release date\b|\d{4}-\d{2}-\d{2}\s*$)", l, re.I)]
+          note = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+          if not note or "no merged prs" in note.lower():
+              note = f"LaWallet NWC {version}."
+          elif len(note) > 1500:
+              note = note[:1500].rstrip() + "…"
+          note = f"{note}\n\nFull release notes: {release_url}"
+          block = "releaseNotes: |-\n" + "\n".join(("  " + l).rstrip() if l else "" for l in note.splitlines()) + "\n"
+
+          text = manifest.read_text()
+          text = sub_once(text, r"^version:\s*.*$", f'version: "{version}"')
+          text = sub_once(text, r"^releaseNotes:.*?(?=^\S|\Z)", lambda _m: block + "\n", re.DOTALL | re.MULTILINE)
+          manifest.write_text(text)
+
+          # Images, pinned by digest.
+          text = compose.read_text()
+          text = sub_once(text, r"^(\s+image:\s+)masize/lawallet-nwc:\S+$", lambda m: m.group(1) + os.environ["WEB_IMAGE"])
+          text = sub_once(text, r"^(\s+image:\s+)masize/lawallet-nwc-listener:\S+$", lambda m: m.group(1) + os.environ["LISTENER_IMAGE"])
+
+          # Env blocks from the edge package, with the official app id.
+          edge = edge_compose.read_text().replace(f"{edge_id}_", f"{official_id}_")
+          edge = edge.replace("umbrel.local:2289", "umbrel.local:2288")
+          for service in ("web", "listener"):
+              src, s0, s1 = env_block(edge, service)
+              dst, d0, d1 = env_block(text, service)
+              text = "".join(dst[:d0] + src[s0:s1] + dst[d1:])
+          if f"{edge_id}" in text:
+              raise SystemExit(f"{edge_id} leaked into the official package")
+          compose.write_text(text)
+          PY
+
+          cd official
+          git --no-pager diff
+
+      - name: Lint official package
+        run: |
+          set -euo pipefail
+          cd official
+          npm ci
+          npm run lint:apps -- "${OFFICIAL_APP_ID}" --check-images
+
+      - name: Open pull request against official Umbrel apps
+        env:
+          GH_TOKEN: ${{ secrets.OFFICIAL_UMBREL_APPS_TOKEN }}
+          VERSION: ${{ steps.package.outputs.version }}
+          BRANCH: ${{ steps.package.outputs.branch }}
+          WEB_IMAGE: ${{ steps.image.outputs.web }}
+          LISTENER_IMAGE: ${{ steps.image.outputs.listener }}
+          SOURCE_RUN_URL: ${{ github.event.client_payload.source_run_url }}
+        run: |
+          set -euo pipefail
+          cd official
+          if git diff --quiet -- "${OFFICIAL_APP_ID}"; then
+            echo "Official LaWallet NWC package is already at ${VERSION}."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${OFFICIAL_APP_ID}"
+          git commit -m "Update LaWallet NWC to ${VERSION}"
+          git push --force fork "HEAD:${BRANCH}"
+
+          BODY_FILE="$(mktemp)"
+          {
+            echo "Updates LaWallet NWC to [${VERSION}](https://github.com/lawalletio/lawallet-nwc/releases/tag/v${VERSION})."
+            echo
+            echo "- \`version\` and \`releaseNotes\`"
+            echo "- \`web\`: \`${WEB_IMAGE}\`"
+            echo "- \`listener\`: \`${LISTENER_IMAGE}\`"
+            echo "- \`web\`/\`listener\` environment kept in sync with the release's package"
+            echo
+            echo "Both images are multi-arch (amd64 + arm64). The same images are boot-tested under umbrelOS conditions, upgrading from the previous release, by the LaWallet community store release workflow."
+            if [ -n "${SOURCE_RUN_URL}" ]; then
+              echo
+              echo "Release run: ${SOURCE_RUN_URL}"
+            fi
+          } > "${BODY_FILE}"
+
+          FORK_OWNER="${FORK_REPOSITORY%%/*}"
+          PR_NUMBER="$(gh pr list --repo "${OFFICIAL_REPOSITORY}" --head "${FORK_OWNER}:${BRANCH}" --json number --jq '.[0].number // empty')"
+          if [ -n "${PR_NUMBER}" ]; then
+            gh pr edit "${PR_NUMBER}" --repo "${OFFICIAL_REPOSITORY}" \
+              --title "Update LaWallet NWC to ${VERSION}" --body-file "${BODY_FILE}"
+          else
+            gh pr create --repo "${OFFICIAL_REPOSITORY}" --base master \
+              --head "${FORK_OWNER}:${BRANCH}" \
+              --title "Update LaWallet NWC to ${VERSION}" --body-file "${BODY_FILE}"
+          fi

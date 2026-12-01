@@ -73,7 +73,7 @@ jobs:
           } >> "${GITHUB_OUTPUT}"
 
       - name: Keep the currently published package for the upgrade test
-        run: cp lawallet-nwc/docker-compose.yml "${RUNNER_TEMP}/previous-docker-compose.yml"
+        run: cp lawallet-nwc-edge/docker-compose.yml "${RUNNER_TEMP}/previous-docker-compose.yml"
 
       - name: Update package files
         env:
@@ -123,12 +123,12 @@ jobs:
                   file_path.write_text(updated)
 
           replace_once(
-              "lawallet-nwc/umbrel-app.yml",
+              "lawallet-nwc-edge/umbrel-app.yml",
               r"^version:\s*.*$",
               lambda match: f'version: "{version}"',
           )
 
-          for compose_file in ("lawallet-nwc/docker-compose.yml", "test/docker-compose.regtest.yml"):
+          for compose_file in ("lawallet-nwc-edge/docker-compose.yml", "test/docker-compose.regtest.yml"):
               replace_once(
                   compose_file,
                   r"^(\s+image:\s+)masize/lawallet-nwc:[^\s]+$",
@@ -182,7 +182,7 @@ jobs:
               (("  " + ln).rstrip() if ln else "") for ln in note.splitlines()
           ) + "\n"
 
-          notes_path = Path("lawallet-nwc/umbrel-app.yml")
+          notes_path = Path("lawallet-nwc-edge/umbrel-app.yml")
           content = notes_path.read_text()
           content, count = re.subn(
               r"^releaseNotes:.*?(?=^\S|\Z)",
@@ -196,11 +196,11 @@ jobs:
           notes_path.write_text(content)
           PY
 
-          grep -n 'version:' lawallet-nwc/umbrel-app.yml
-          grep -RIn 'image: masize/lawallet-nwc' lawallet-nwc/docker-compose.yml test/docker-compose.regtest.yml
+          grep -n 'version:' lawallet-nwc-edge/umbrel-app.yml
+          grep -RIn 'image: masize/lawallet-nwc' lawallet-nwc-edge/docker-compose.yml test/docker-compose.regtest.yml
           grep -n 'Published image:' README.md
           echo '--- releaseNotes ---'
-          sed -n '/^releaseNotes:/,$p' lawallet-nwc/umbrel-app.yml
+          sed -n '/^releaseNotes:/,$p' lawallet-nwc-edge/umbrel-app.yml
           bash scripts/verify-lawallet-nwc-secrets.sh
 
       # Publishing = merging to master, which every Umbrel node then offers as
@@ -235,7 +235,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git checkout -B "${BRANCH}"
-          git add README.md lawallet-nwc/umbrel-app.yml lawallet-nwc/docker-compose.yml test/docker-compose.regtest.yml
+          git add README.md lawallet-nwc-edge/umbrel-app.yml lawallet-nwc-edge/docker-compose.yml test/docker-compose.regtest.yml
           git commit -m "Update LaWallet NWC to ${VERSION}"
           git push --force-with-lease origin "${BRANCH}"
 
