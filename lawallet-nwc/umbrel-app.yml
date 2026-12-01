@@ -2,7 +2,7 @@ manifestVersion: 1
 id: lawallet-nwc
 category: bitcoin
 name: LaWallet NWC
-version: "2.10.1"
+version: "2.11.0"
 tagline: Lightning Address platform and Nostr CRM
 icon: https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc/icon.png
 description: >-
@@ -27,39 +27,33 @@ defaultPassword: ""
 submitter: Agustin Kassis
 submission: https://github.com/getumbrel/umbrel/pull/566
 releaseNotes: |-
-  ![LaWallet v2.10.1 — Umbrel. Fixed. Guarded.](https://raw.githubusercontent.com/lawalletio/lawallet-nwc/main/docs/changelogs/assets/v2.10.1.png)
+  ![LaWallet v2.11.0 — BIP-353. BOLT12. Hardened.](https://raw.githubusercontent.com/lawalletio/lawallet-nwc/main/docs/changelogs/assets/v2.11.0.png)
 
   ## Summary
 
-  A fix for Umbrel nodes that also run another app with a database service
-  named `postgres`, such as **BTCPay Server**. After updating to 2.10.0 those
-  nodes answered every page with `Internal Server Error`.
+  A lightning address can now be paid **on-chain and over BOLT12 at the same
+  name** (#430, #435). Each address can publish a BIP-352 silent payment address
+  and a BOLT12 offer in one BIP-353 DNS record, so wallets that support it pay
+  `₿user@domain` directly. The record is written through a new Cloudflare or
+  Vercel DNS integration, and operators turn each protocol on under Settings ▸
+  Infrastructure. The address page is split into Setup, Recent invoices and
+  Danger tabs, and the address list shows a BIP-353 badge (#437).
 
-  Every Umbrel app shares one Docker network, so the package's bare `postgres`
-  host also resolved to the other app's database, and Docker DNS alternated
-  between the two. Any connection that landed on the wrong one failed with
-  `role "lawallet" does not exist`. When that happened during startup, the web
-  app could not serve anything. The bug was in the package all along; the
-  2.10.0 update only exposed it by restarting the app.
+  The **Integrations** page is redesigned (#431): a searchable card grid with
+  brand icons, status badges and a setup dialog with a connection test.
 
-  The Umbrel package now reaches its database by its own container name,
-  `lawallet-nwc_postgres_1`, as it already did for the listener
-  (lawalletio/umbrel-app-store#61). The release gate now fails if the package
-  ever goes back to the shared name.
+  Remote wallets gain a **custody** property (#425). A `backend` wallet's NWC
+  connection string stays on the instance and is never returned to a client.
 
-  There are no app code changes. On Docker, StartOS and Vercel, 2.10.1 is the
-  same as 2.10.0.
+  A **security pass** (#426) closes three holes found in an internal review:
+  lightning address invoices are now verified against the wallet's bolt11 and
+  preimage before they count as paid, account-link and passkey proofs must carry
+  a purpose marker, and QR device tokens only reach routes that opt in.
 
-  ## Highlights
+  Nostr sign-in works again from a node's **local address** (`umbrel.local:2288`,
+  `<name>.local` on StartOS) after a public domain is configured (#438), as
+  reported by the Umbrel team on getumbrel/umbrel-apps#5801.
 
-  ### Deployment
+  Rel…
 
-  - fix(umbrel): reach Postgres by its container name, not the shared `postgres` alias (lawalletio/umbrel-app-store#61)
-  - chore(deploy-check): fail the release if the Umbrel package uses the shared `postgres` host
-
-  ## Upgrading
-
-  Update from the Umbrel App Store. No data changes: the database is the same,
-  only the address the app uses to rea…
-
-  Full release notes: https://github.com/lawalletio/lawallet-nwc/releases/tag/v2.10.1
+  Full release notes: https://github.com/lawalletio/lawallet-nwc/releases/tag/v2.11.0
