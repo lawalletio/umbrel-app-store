@@ -35,6 +35,10 @@ services:
       # Encrypts server-custodied Nostr keys created during passkey signup.
       # Without it the passkey signup path stays disabled.
       KEY_VAULT_SECRET: "${APP_SEED}-key-vault-v1"
+      # Nostr (NIP-98) sign-in is pinned to the public endpoint once one is set
+      # in the setup wizard. This also accepts LAN addresses (umbrel.local:2288,
+      # 192.168.x.x) so the app keeps working when opened locally.
+      NIP98_ALLOW_LAN_ORIGINS: "true"
     depends_on:
       postgres:
         condition: service_healthy
