@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boots the REAL lawallet-nwc/docker-compose.yml the way umbrelOS runs it and
+# Boots the REAL lawallet-nwc-edge/docker-compose.yml the way umbrelOS runs it and
 # fails if the app does not come up healthy.
 #
 #   scripts/smoke-umbrel-package.sh [<previous-compose>]
@@ -18,10 +18,10 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-new_compose="${repo_root}/lawallet-nwc/docker-compose.yml"
+new_compose="${repo_root}/lawallet-nwc-edge/docker-compose.yml"
 previous_compose="${1:-}"
 
-project="lawallet-nwc"
+project="lawallet-nwc-edge"
 network="umbrel_main_network"
 decoy="umbrel-smoke-decoy_postgres_1"
 work_dir="$(mktemp -d)"

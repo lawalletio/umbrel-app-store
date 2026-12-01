@@ -25,8 +25,8 @@ app package automatically across two repositories:
 
    ```text
    README.md
-   lawallet-nwc/umbrel-app.yml
-   lawallet-nwc/docker-compose.yml
+   lawallet-nwc-edge/umbrel-app.yml
+   lawallet-nwc-edge/docker-compose.yml
    test/docker-compose.regtest.yml
    ```
 
@@ -364,7 +364,7 @@ In `lawalletio/umbrel-app-store`:
 ```text
 .github/workflows/update-lawallet-nwc.yml
 README.md
-lawallet-nwc/umbrel-app.yml
-lawallet-nwc/docker-compose.yml
+lawallet-nwc-edge/umbrel-app.yml
+lawallet-nwc-edge/docker-compose.yml
 test/docker-compose.regtest.yml
 ```

@@ -1,26 +1,32 @@
 manifestVersion: 1
-id: lawallet-nwc
+id: lawallet-nwc-edge
 category: bitcoin
-name: LaWallet NWC
+name: LaWallet NWC Edge
 version: "2.11.0"
 tagline: Lightning Address platform and Nostr CRM
-icon: https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc/icon.png
+icon: https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc-edge/icon.png
 description: >-
   LaWallet NWC is an open-source platform for creating, managing, and serving
   Lightning Addresses connected to Nostr Wallet Connect. It includes an admin
   dashboard for operators, a user wallet, BoltCard workflows, and NWC-based
   routing for Lightning payments.
+
+
+  Edge channel: updated from this community store as soon as each LaWallet
+  release ships. For the reviewed stable app, install LaWallet NWC from the
+  official Umbrel App Store. Edge is a separate install with its own data and
+  port, so both can run side by side.
 developer: La Crypta
 website: https://lawallet.io
 repo: https://github.com/lawalletio/lawallet-nwc
 support: https://t.me/lacryptaok
-port: 2288
+port: 2289
 gallery:
-  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc/gallery/1-lightning-address.jpg
-  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc/gallery/2-all-in-one.jpg
-  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc/gallery/3-users.jpg
-  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc/gallery/4-card-designs.jpg
-  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc/gallery/5-branding.jpg
+  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc-edge/gallery/1-lightning-address.jpg
+  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc-edge/gallery/2-all-in-one.jpg
+  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc-edge/gallery/3-users.jpg
+  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc-edge/gallery/4-card-designs.jpg
+  - https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc-edge/gallery/5-branding.jpg
 path: /admin/
 defaultUsername: ""
 defaultPassword: ""

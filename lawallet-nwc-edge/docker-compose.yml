@@ -3,7 +3,7 @@ version: "3.7"
 services:
   app_proxy:
     environment:
-      APP_HOST: lawallet-nwc_web_1
+      APP_HOST: lawallet-nwc-edge_web_1
       APP_PORT: 2288
       PROXY_AUTH_ADD: "true"
       # Machine clients have no Umbrel session. The gateway only supports
@@ -17,11 +17,11 @@ services:
     environment:
       NODE_ENV: production
       PORT: 2288
-      DATABASE_URL: "postgresql://lawallet:${APP_PASSWORD}@lawallet-nwc_postgres_1:5432/lawallet"
+      DATABASE_URL: "postgresql://lawallet:${APP_PASSWORD}@lawallet-nwc-edge_postgres_1:5432/lawallet"
       JWT_SECRET: "${APP_SEED}"
       # NWC listener pairing — pre-wired so the integration works out of the
       # box. The web app keeps working if the listener container is down.
-      LISTENER_URL: "http://lawallet-nwc_listener_1:4100"
+      LISTENER_URL: "http://lawallet-nwc-edge_listener_1:4100"
       LISTENER_AUTH_SECRET: "${APP_SEED}-listener"
       LISTENER_REQUEST_AUTH_SECRET: "${APP_SEED}-listener-request-v1"
       # Encrypts RemoteWallet NWC connection strings, the settings-managed
@@ -36,7 +36,7 @@ services:
       # Without it the passkey signup path stays disabled.
       KEY_VAULT_SECRET: "${APP_SEED}-key-vault-v1"
       # Nostr (NIP-98) sign-in is pinned to the public endpoint once one is set
-      # in the setup wizard. This also accepts LAN addresses (umbrel.local:2288,
+      # in the setup wizard. This also accepts LAN addresses (umbrel.local:2289,
       # 192.168.x.x) so the app keeps working when opened locally.
       NIP98_ALLOW_LAN_ORIGINS: "true"
     depends_on:
@@ -55,14 +55,14 @@ services:
   listener:
     image: masize/lawallet-nwc-listener:2.11.0
     environment:
-      DATABASE_URL: "postgresql://lawallet:${APP_PASSWORD}@lawallet-nwc_postgres_1:5432/lawallet"
+      DATABASE_URL: "postgresql://lawallet:${APP_PASSWORD}@lawallet-nwc-edge_postgres_1:5432/lawallet"
       LISTENER_PORT: 4100
       LISTENER_AUTH_SECRET: "${APP_SEED}-listener"
       LISTENER_REQUEST_AUTH_SECRET: "${APP_SEED}-listener-request-v1"
       # Must match the web service byte for byte — the listener decrypts the
       # NWC envelopes web wrote.
       NWC_VAULT_SECRET: "${APP_SEED}-nwc-vault-v1"
-      WEB_ORIGIN: "http://lawallet-nwc_web_1:2288"
+      WEB_ORIGIN: "http://lawallet-nwc-edge_web_1:2288"
       NODE_ENV: production
     depends_on:
       postgres:
