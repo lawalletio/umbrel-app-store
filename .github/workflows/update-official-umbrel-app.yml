@@ -145,20 +145,38 @@ jobs:
                   end += 1
               return lines, env, end
 
-          # Release notes (Umbrel shows them on "update available").
+          text = manifest.read_text()
+          # A version Umbrel already ships is done: never rewrite its notes.
+          if re.search(rf'^version:\s*"?{re.escape(version)}"?\s*$', text, re.MULTILINE):
+              print(f"Official package is already at {version}; nothing to do.")
+              raise SystemExit(0)
+
+          # Release notes, shown on "update available" as plain text: the
+          # changelog's Summary section, markdown stripped, whole paragraphs
+          # up to ~700 characters.
           release_url = f"https://github.com/lawalletio/lawallet-nwc/releases/tag/v{version}"
           body = re.sub(r"<!--.*?-->", "", os.environ.get("RELEASE_BODY", ""), flags=re.DOTALL)
-          kept = [l.rstrip() for l in body.splitlines()
-                  if not re.match(r"^\s*(#\s*v?\d|##\s+release date\b|\d{4}-\d{2}-\d{2}\s*$)", l, re.I)]
-          note = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
-          if not note or "no merged prs" in note.lower():
-              note = f"LaWallet NWC {version}."
-          elif len(note) > 1500:
-              note = note[:1500].rstrip() + "…"
+          summary = re.search(r"^##\s+Summary\s*$(.*?)(?=^#|\Z)", body, re.MULTILINE | re.DOTALL | re.IGNORECASE)
+          source = summary.group(1) if summary else body
+          paragraphs = []
+          for para in re.split(r"\n\s*\n", source):
+              if re.match(r"^\s*(#|!\[|\d{4}-\d{2}-\d{2}\s*$)", para):
+                  continue
+              para = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", para)   # links/images -> text
+              para = re.sub(r"\s*\(#\d+(?:,\s*#\d+)*\)", "", para)     # (#430, #435)
+              para = re.sub(r"[*_`]", "", para)
+              para = " ".join(para.split())
+              if para and "no merged prs" not in para.lower():
+                  paragraphs.append(para)
+          notes = []
+          for para in paragraphs:
+              if notes and len("\n\n".join(notes + [para])) > 700:
+                  break
+              notes.append(para)
+          note = "\n\n".join(notes) or f"LaWallet NWC {version}."
           note = f"{note}\n\nFull release notes: {release_url}"
           block = "releaseNotes: |-\n" + "\n".join(("  " + l).rstrip() if l else "" for l in note.splitlines()) + "\n"
 
-          text = manifest.read_text()
           text = sub_once(text, r"^version:\s*.*$", f'version: "{version}"')
           text = sub_once(text, r"^releaseNotes:.*?(?=^\S|\Z)", lambda _m: block + "\n", re.DOTALL | re.MULTILINE)
           manifest.write_text(text)
