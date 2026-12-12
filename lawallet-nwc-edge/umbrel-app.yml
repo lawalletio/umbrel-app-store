@@ -2,7 +2,7 @@ manifestVersion: 1
 id: lawallet-nwc-edge
 category: bitcoin
 name: LaWallet NWC Edge
-version: "2.11.0"
+version: "2.12.0"
 tagline: Lightning Address platform and Nostr CRM
 icon: https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc-edge/icon.png
 description: >-
@@ -33,33 +33,32 @@ defaultPassword: ""
 submitter: Agustin Kassis
 submission: https://github.com/getumbrel/umbrel/pull/566
 releaseNotes: |-
-  ![LaWallet v2.11.0 — BIP-353. BOLT12. Hardened.](https://raw.githubusercontent.com/lawalletio/lawallet-nwc/main/docs/changelogs/assets/v2.11.0.png)
+  ![LaWallet v2.12.0 — Cash out. USDT.](https://raw.githubusercontent.com/lawalletio/lawallet-nwc/main/docs/changelogs/assets/v2.12.0.png)
 
   ## Summary
 
-  A lightning address can now be paid **on-chain and over BOLT12 at the same
-  name** (#430, #435). Each address can publish a BIP-352 silent payment address
-  and a BOLT12 offer in one BIP-353 DNS record, so wallets that support it pay
-  `₿user@domain` directly. The record is written through a new Cloudflare or
-  Vercel DNS integration, and operators turn each protocol on under Settings ▸
-  Infrastructure. The address page is split into Setup, Recent invoices and
-  Danger tabs, and the address list shows a BIP-353 badge (#437).
+  Cash-outs to Argentine pesos are no longer Lightning-only. **On-chain bitcoin**
+  can be sold through Bull Bitcoin (#449). The user gets a BIP21 QR to pay from
+  any wallet, with optional **payjoin** (BIP77). **USDT** can be sold through
+  Wapu on Polygon, Arbitrum or Ethereum (#450). The deposit screen now watches
+  the chain itself (#457): it shows the transfer, its confirmations and an
+  explorer link before Wapu confirms, warns when a deposit is short, and moves
+  on to "Pesos delivered" without a click. Wapu and Bull Bitcoin status
+  tracking also got several fixes (#451, #453–#456).
 
-  The **Integrations** page is redesigned (#431): a searchable card grid with
-  brand icons, status badges and a setup dialog with a connection test.
+  A lightning address can also **receive USDT on Polygon** (#458). The owner
+  pastes a Polygon address on the address's Setup tab, and wallets that pay
+  USDT to `user@domain` (Tether Wallet, the LaWallet Android app) send to it
+  on-chain. This uses the same UMA-style `settlementOptions` extension as
+  `user@tether.me`.
 
-  Remote wallets gain a **custody** property (#425). A `backend` wallet's NWC
-  connection string stays on the instance and is never returned to a client.
+  The wallet now offers to publish the member's address as a **NIP-39 identity
+  claim** (kind `10011`, `["i", "nip05:<domain>", "<name>"]`) (#452), so relays
+  can list every member of a community. It asks once, and it keeps any other
+  claims already in the event.
 
-  A **security pass** (#426) closes three holes found in an internal review:
-  lightning address invoices are now verified against the wallet's bolt11 and
-  preimage before they count as paid, account-link and passkey proofs must carry
-  a purpose marker, and QR device tokens only reach routes that opt in.
+  A **security pass** adds global security headers and a Content-Security-Policy
+  (#444), guards the lightning address probe against SSRF (#448), keys rate
+  limits on the proxy-recorded client IP…
 
-  Nostr sign-in works again from a node's **local address** (`umbrel.local:2288`,
-  `<name>.local` on StartOS) after a public domain is configured (#438), as
-  reported by the Umbrel team on getumbrel/umbrel-apps#5801.
-
-  Rel…
-
-  Full release notes: https://github.com/lawalletio/lawallet-nwc/releases/tag/v2.11.0
+  Full release notes: https://github.com/lawalletio/lawallet-nwc/releases/tag/v2.12.0
