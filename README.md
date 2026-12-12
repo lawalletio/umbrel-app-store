@@ -13,7 +13,7 @@ the official app and both can run side by side.
 - App id: `lawallet-nwc-edge`
 - Umbrel port: `2289`
 - App entrypoint: `/admin/`
-- Published image: `masize/lawallet-nwc:2.11.0`
+- Published image: `masize/lawallet-nwc:2.12.0`
 - Internal port: `2288`
 - Health check: `GET /api/health`
 - Runtime data: PostgreSQL persisted in `${APP_DATA_DIR}/data/postgres`
