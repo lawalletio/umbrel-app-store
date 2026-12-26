@@ -10,7 +10,10 @@ services:
       # exact paths and trailing wildcards, so BoltCard scan/callback cannot
       # be listed without the rest of /api/cards. Those mutating routes still
       # require LaWallet auth.
-      PROXY_AUTH_WHITELIST: "/.well-known/lnurlp/*,/.well-known/nostr.json,/.well-known/lawallet.json,/api/lud16/*,/api/cards/*"
+      # Withdraw links: LNURL wallets need /lnurl/*; the claim page needs /w/*,
+      # /claim/* and its scripts, styles and fonts. Never list
+      # /api/withdraw-links itself: it creates and lists links.
+      PROXY_AUTH_WHITELIST: "/.well-known/lnurlp/*,/.well-known/nostr.json,/.well-known/lawallet.json,/api/lud16/*,/api/cards/*,/api/withdraw-links/lnurl/*,/api/withdraw-links/claim/*,/w/*,/_next/static/*"
 
   web:
     image: masize/lawallet-nwc:2.12.0
