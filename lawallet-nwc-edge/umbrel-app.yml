@@ -2,7 +2,7 @@ manifestVersion: 1
 id: lawallet-nwc-edge
 category: bitcoin
 name: LaWallet NWC Edge
-version: "2.13.0"
+version: "2.13.1"
 tagline: Lightning Address platform and Nostr CRM
 icon: https://raw.githubusercontent.com/lawalletio/umbrel-app-store/master/lawallet-nwc-edge/icon.png
 description: >-
@@ -33,34 +33,37 @@ defaultPassword: ""
 submitter: Agustin Kassis
 submission: https://github.com/getumbrel/umbrel/pull/566
 releaseNotes: |-
-  ![LaWallet v2.13.0 — Share sats. Safely.](https://raw.githubusercontent.com/lawalletio/lawallet-nwc/main/docs/changelogs/assets/v2.13.0.png)
+  ![LaWallet v2.13.1 — Fixes that matter.](https://raw.githubusercontent.com/lawalletio/lawallet-nwc/main/docs/changelogs/assets/v2.13.1.png)
 
   ## Summary
 
-  This version contains **security fixes**, so we recommend updating soon.
-  **After updating, pair your card apps again** (Account → Device Tokens): tokens
-  issued by earlier versions stop working. If you run LaWallet with Docker, read
-  the upgrade notes first, because two settings may now be required.
+  **New installs of 2.13.0 could get stuck on the first screen.** "Set up as root
+  admin" ignored mouse clicks, because the release notes had opened out of sight
+  behind it. That is fixed (#659). Instances that were already set up are not
+  affected.
 
-  You can now send sats as a **withdraw link** (#460): a link or QR for a fixed
-  amount that can be claimed once, with a LaWallet account, a lightning address,
-  an invoice, an NFC tag or any LNURL-withdraw wallet. The wallet, the admin
-  dashboard and the public pages have a **new design** built on the LaWallet
-  brand kit (#461).
+  **Deleting an account now asks about its sats first.** It used to delete the
+  account's wallets without looking at what they held. It now stops and lists
+  every wallet that holds sats or does not answer, and goes ahead only when the
+  owner confirms those amounts (#661).
 
-  **Payments are more careful about money in flight.** A forward, card payment,
-  cash-out, voucher or withdraw link is sent again only when the wallet has ruled
-  the first attempt out. An answer that never arrived is looked up instead of
-  being treated as a failure (#480, #501, #578, #587, #592, #596).
+  **Typing an amount in BTC works differently:** it fills from the last digit,
+  like cents, so `1` is now 1 sat instead of 1 BTC (#660).
 
-  The **security fixes** cover sign-in, device tokens, cards and wallet relays.
-  Device tokens can be revoked, last 30 days at most, and never allow more than
-  the person who issued them can do (#487).
+  The rest are small fixes in the wallet, the admin and the listener. There is
+  nothing to configure when you update from 2.13.0. If you come from an earlier
+  version, read the v2.13.0 upgrade notes first.
 
-  **Backups restore everything they carry**, including the lightning address
-  proxy settings, and a restore that would lose data is refused before it
-  deletes anything (#588, #606).
+  ## Highlights
 
-  The admin lists of users, addresses and ca…
+  ### Setup and accounts
 
-  Full release notes: https://github.com/lawalletio/lawallet-nwc/releases/tag/v2.13.0
+  - The setup wizard replaces the dashboard while it is open, so no dialog can
+    open behind it and block the clicks (#659).
+  - `DELETE /api/account` answers 409 while a wallet holds sats or does not
+    answer. `details.wallets` lists them, and repeating their balances in
+    `x-confirm-balance` confirms the deletion. Wallets the owner already removed
+    are not asked about. Apps that do not send the header show the message, which
+    says what to do (#661).…
+
+  Full release notes: https://github.com/lawalletio/lawallet-nwc/releases/tag/v2.13.1
